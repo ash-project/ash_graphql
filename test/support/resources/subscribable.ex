@@ -43,6 +43,11 @@ defmodule AshGraphql.Test.Subscribable do
         end)
       end
 
+      subscribe(:paginated_subscribable_events) do
+        read_action(:paginated_read)
+        actions([:create])
+      end
+
       subscribe(:subscribable_events_with_arguments) do
         read_action(:read_with_arg)
         actions([:create])
@@ -55,7 +60,7 @@ defmodule AshGraphql.Test.Subscribable do
       authorize_if(always())
     end
 
-    policy action(:read) do
+    policy action([:read, :paginated_read]) do
       authorize_if(relates_to_actor_via([:actor]))
     end
 
@@ -79,6 +84,10 @@ defmodule AshGraphql.Test.Subscribable do
     defaults([:create, :read, :update, :destroy])
 
     read(:open_read)
+
+    read :paginated_read do
+      pagination(keyset?: true, required?: true, default_limit: 1)
+    end
 
     read :read_with_arg do
       argument(:topic, :string) do
