@@ -489,6 +489,7 @@ action :check_status, :check_status
 | [`meta`](#graphql-mutations-action-meta){: #graphql-mutations-action-meta } | `keyword` | `[]` | A keyword list of metadata for the action. |
 | [`args`](#graphql-mutations-action-args){: #graphql-mutations-action-args } | `list(atom)` |  | A list of action attributes or arguments that should get their own arguments in the mutation instead of being passed in an input object. |
 | [`result_name`](#graphql-mutations-action-result_name){: #graphql-mutations-action-result_name } | `atom` |  | The GraphQL field name for the mutation result. Defaults to `result`. |
+| [`non_null_input?`](#graphql-mutations-action-non_null_input?){: #graphql-mutations-action-non_null_input? } | `boolean` | `false` | Makes the `input` argument non-null, even when all of the action's arguments are optional. Defaults to `false`, because making `input` required is a breaking change for clients that leave it out. |
 
 
 

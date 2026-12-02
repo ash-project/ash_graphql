@@ -291,6 +291,7 @@ defmodule AshGraphql.Test.Post do
       action(:random_post, :random)
       action(:deprecated_random_post, :random, deprecate: true)
       action(:random_post_with_arg, :random, args: [:published])
+      action(:random_post_with_non_null_input, :random, non_null_input?: true)
     end
   end
 
