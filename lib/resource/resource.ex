@@ -132,6 +132,7 @@ defmodule AshGraphql.Resource do
       :__spark_metadata__,
       args: [],
       hide_inputs: [],
+      non_null_input?: false,
       labels: [],
       meta: [],
       group: nil
@@ -159,6 +160,17 @@ defmodule AshGraphql.Resource do
       |> Spark.Options.merge(
         Mutation.create_schema() |> Keyword.take([:args, :result_name]),
         "Shared Mutation Options"
+      )
+      |> Spark.Options.merge(
+        [
+          non_null_input?: [
+            type: :boolean,
+            default: false,
+            doc:
+              "Makes the `input` argument non-null, even when all of the action's arguments are optional. Defaults to `false`, because making `input` required is a breaking change for clients that leave it out."
+          ]
+        ],
+        "Generic Action Mutation Options"
       ),
     args: [:name, :action],
     describe: "Runs a generic action",
@@ -1512,7 +1524,9 @@ defmodule AshGraphql.Resource do
 
       input_type =
         String.to_atom("#{mutation.name}_input")
-        |> maybe_wrap_non_null(any_non_null_fields?)
+        |> maybe_wrap_non_null(
+          any_non_null_fields? || (mutation.type == :action && mutation.non_null_input?)
+        )
 
       input_arg =
         %Absinthe.Blueprint.Schema.InputValueDefinition{
