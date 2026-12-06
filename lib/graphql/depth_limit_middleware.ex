@@ -3,17 +3,41 @@
 # SPDX-License-Identifier: MIT
 
 defmodule AshGraphql.Graphql.DepthLimitMiddleware do
-  # Refuses a root field whose selection nests more relationships than the
-  # resource's `depth_limit`. Only relationship fields count, so page wrappers,
-  # mutation results, embeds and calculations don't add depth.
+  # Refuses a root field or relay `node` lookup whose selection nests more
+  # relationships than the resource's `depth_limit`. Only relationship fields
+  # count, so page wrappers, mutation results, embeds and calculations don't add
+  # depth.
   @moduledoc false
 
   alias Absinthe.Blueprint.Document.{Field, Fragment}
 
   def check_depth(%Absinthe.Resolution{state: :resolved} = resolution, _), do: resolution
 
-  def check_depth(%{definition: definition, fragments: fragments} = resolution, depth_limit) do
-    if too_deep?(definition.selections, depth_limit, fragments) do
+  def check_depth(%{definition: definition} = resolution, depth_limit) do
+    refuse_if_too_deep(
+      resolution,
+      definition.selections,
+      depth_limit,
+      resolution.context[:domain]
+    )
+  end
+
+  # The relay `node` field returns the `Node` interface, so its selection
+  # reaches the resource through fragments. Only the fields that apply to the
+  # resource's type count.
+  def check_node_depth(resolution, domain, resource) do
+    case AshGraphql.Resource.Info.depth_limit(resource) do
+      nil ->
+        resolution
+
+      depth_limit ->
+        fields = Absinthe.Resolution.project(resolution, AshGraphql.Resource.Info.type(resource))
+        refuse_if_too_deep(resolution, fields, depth_limit, domain)
+    end
+  end
+
+  defp refuse_if_too_deep(%{fragments: fragments} = resolution, selections, depth_limit, domain) do
+    if too_deep?(selections, depth_limit, fragments) do
       error =
         Ash.Error.Query.InvalidQuery.exception(
           message: "Query nests relationships deeper than the depth limit of #{depth_limit}"
@@ -24,7 +48,7 @@ defmodule AshGraphql.Graphql.DepthLimitMiddleware do
         AshGraphql.Graphql.Resolver.to_resolution(
           {:error, error},
           resolution.context,
-          resolution.context[:domain]
+          domain
         )
       )
     else

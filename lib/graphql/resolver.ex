@@ -3578,6 +3578,7 @@ defmodule AshGraphql.Graphql.Resolver do
 
             # We pass relay_ids? as false since we pass the already decoded primary key
             put_in(resolution.arguments.id, primary_key)
+            |> AshGraphql.Graphql.DepthLimitMiddleware.check_node_depth(domain, resource)
             |> resolve({domain, resource, query, false})
 
           # A client-supplied id whose type segment is not a known node type must
