@@ -11,6 +11,21 @@ See [Conventional Commits](Https://conventionalcommits.org) for commit guideline
 
 <!-- changelog -->
 
+## [v1.13.1](https://github.com/ash-project/ash_graphql/compare/v1.13.0...v1.13.1) (2026-12-06)
+
+
+
+
+### Improvements:
+
+* add non_null_input? option to generic action mutations (#489) by Bryce Tyre [(#489)](https://github.com/ash-project/ash_graphql/pull/489)
+
+### Bug Fixes:
+
+* apply depth_limit to the relay node query (CVE-2026-125657) by [@zachdaniel](https://github.com/zachdaniel)
+
+* declare ash_authentication as optional dependency (#485) by Straffern [(#485)](https://github.com/ash-project/ash_graphql/pull/485)
+
 ## [v1.13.0](https://github.com/ash-project/ash_graphql/compare/v1.12.0...v1.13.0) (2026-10-25)
 
 
