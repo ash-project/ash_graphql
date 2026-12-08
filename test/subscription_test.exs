@@ -12,6 +12,24 @@ defmodule AshGraphql.SubscriptionTest do
   alias AshGraphql.Test.Schema
   alias AshGraphql.Test.Subscribable
 
+  defmodule CustomSubscriptionSchema do
+    use Absinthe.Schema
+
+    object :custom_event do
+      field(:id, :id)
+    end
+
+    query do
+      field(:ping, :string)
+    end
+
+    subscription do
+      field :custom_event, :custom_event do
+        config(fn _args, _resolution -> {:ok, topic: "custom"} end)
+      end
+    end
+  end
+
   def assert_down(pid) do
     ref = Process.monitor(pid)
 
@@ -646,6 +664,25 @@ defmodule AshGraphql.SubscriptionTest do
     end
 
     refute_receive({^topic, _}, 3000)
+  end
+
+  test "hand-written subscriptions receive the published value as their root" do
+    assert {:ok, %{"subscribed" => topic}} =
+             Absinthe.run(
+               """
+               subscription {
+                 customEvent {
+                   id
+                 }
+               }
+               """,
+               CustomSubscriptionSchema,
+               context: %{pubsub: PubSub}
+             )
+
+    Absinthe.Subscription.publish(PubSub, %{id: "1"}, custom_event: "custom")
+
+    assert_receive({^topic, %{data: %{"customEvent" => %{"id" => "1"}}}})
   end
 
   test "subscription is resolved synchronously" do
