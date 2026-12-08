@@ -10,9 +10,38 @@ defmodule AshGraphql.Subscription.Runner do
   but this lets us decide if we want to send the data to the client or not in certain error cases
   """
 
-  def run_docset(pubsub, docs_and_topics, notification) do
+  require Logger
+
+  alias Absinthe.Pipeline.BatchResolver
+  alias AshGraphql.Subscription.Batcher.Notification
+
+  def run_docset(pubsub, docs_and_topics, %Notification{} = notification) do
     for {topic, key_strategy, doc} <- docs_and_topics do
       AshGraphql.Subscription.Batcher.publish(topic, notification, pubsub, key_strategy, doc)
+    end
+  end
+
+  # Anything not published by `AshGraphql.Subscription.Notifier` belongs to a
+  # hand-written Absinthe subscription, which expects Absinthe's default behaviour.
+  def run_docset(pubsub, docs_and_topics, mutation_result) do
+    for {topic, key_strategy, doc} <- docs_and_topics do
+      try do
+        pipeline = Absinthe.Subscription.Local.pipeline(doc, mutation_result)
+
+        {:ok, %{result: data}, _} = Absinthe.Pipeline.run(doc.source, pipeline)
+
+        Logger.debug("""
+        Absinthe Subscription Publication
+        Field Topic: #{inspect(key_strategy)}
+        Subscription id: #{inspect(topic)}
+        Data: #{inspect(data)}
+        """)
+
+        :ok = pubsub.publish_subscription(topic, data)
+      rescue
+        e ->
+          BatchResolver.pipeline_error(e, __STACKTRACE__)
+      end
     end
   end
 end
