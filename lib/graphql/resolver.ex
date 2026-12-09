@@ -937,6 +937,7 @@ defmodule AshGraphql.Graphql.Resolver do
     {:ok, []}
   end
 
+  @dialyzer {:no_missing_calls, do_refetch: 2}
   defp do_refetch(query, primary_key_matches) do
     query = Ash.Query.do_filter(query, or: primary_key_matches)
 
