@@ -18,6 +18,7 @@ defmodule AshGraphql.DepthLimitTest do
 
       queries do
         list :list_depth_limit_products, :read
+        get :get_depth_limit_product, :read
       end
 
       mutations do
@@ -56,6 +57,7 @@ defmodule AshGraphql.DepthLimitTest do
 
       queries do
         list :list_depth_limit_variants, :read
+        get :get_depth_limit_variant, :read
       end
     end
 
@@ -102,18 +104,29 @@ defmodule AshGraphql.DepthLimitTest do
     end
   end
 
+  defmodule RelaySchema do
+    use Absinthe.Schema
+    use AshGraphql, domains: [AshGraphql.DepthLimitTest.Domain], relay_ids?: true
+
+    query do
+    end
+
+    mutation do
+    end
+  end
+
   @depth_error "Query nests relationships deeper than the depth limit of 2"
 
   setup do
     product = Ash.create!(Product, %{name: "Shirt"})
-    Ash.create!(Variant, %{product_id: product.id})
+    variant = Ash.create!(Variant, %{product_id: product.id})
 
     on_exit(fn ->
       Ash.DataLayer.Ets.stop(Product)
       Ash.DataLayer.Ets.stop(Variant)
     end)
 
-    :ok
+    %{product: product, variant: variant}
   end
 
   defp run(document), do: Absinthe.run(document, Schema)
@@ -237,5 +250,58 @@ defmodule AshGraphql.DepthLimitTest do
              """)
 
     refute Map.has_key?(result, :errors)
+  end
+
+  describe "the relay node field" do
+    defp run_node(id, selection) do
+      Absinthe.run(
+        """
+        { node(id: "#{id}") { #{selection} } }
+        """,
+        RelaySchema
+      )
+    end
+
+    test "applies the depth limit of the resource the id belongs to", %{product: product} do
+      id = AshGraphql.Resource.encode_relay_id(product)
+
+      assert {:ok, %{data: nil, errors: [%{message: @depth_error}]}} =
+               run_node(id, """
+               ... on DepthLimitProduct {
+                 variants { edges { node { product { variants { edges { node { id } } } } } } }
+               }
+               """)
+
+      assert {:ok, %{data: %{"node" => %{"variants" => _}}} = result} =
+               run_node(id, """
+               ... on DepthLimitProduct { variants { edges { node { product { name } } } } }
+               """)
+
+      refute Map.has_key?(result, :errors)
+    end
+
+    test "only counts the fragments for the type the id belongs to", %{
+      product: product,
+      variant: variant
+    } do
+      deep_variant = """
+      ... on DepthLimitVariant {
+        product { variants { edges { node { product { variants { edges { node { id } } } } } } } }
+      }
+      """
+
+      assert {:ok, result} =
+               run_node(
+                 AshGraphql.Resource.encode_relay_id(product),
+                 "... on DepthLimitProduct { name } " <> deep_variant
+               )
+
+      refute Map.has_key?(result, :errors)
+
+      assert {:ok, result} =
+               run_node(AshGraphql.Resource.encode_relay_id(variant), deep_variant)
+
+      refute Map.has_key?(result, :errors)
+    end
   end
 end

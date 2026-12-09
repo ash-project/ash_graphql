@@ -163,6 +163,30 @@ defmodule AshGraphql.GenericActionsTest do
     assert %{data: %{"randomPost" => %{"id" => ^post_id, "comments" => []}}} = result
   end
 
+  defp input_kind(mutation_name) do
+    {:ok, %{data: data}} =
+      Absinthe.run(
+        """
+        { __schema { mutationType { fields { name args { name type { kind } } } } } }
+        """,
+        AshGraphql.Test.Schema
+      )
+
+    field =
+      Enum.find(data["__schema"]["mutationType"]["fields"], &(&1["name"] == mutation_name))
+
+    input = Enum.find(field["args"], &(&1["name"] == "input"))
+    input["type"]["kind"]
+  end
+
+  test "generic action mutation input is nullable by default" do
+    assert input_kind("randomPost") == "INPUT_OBJECT"
+  end
+
+  test "generic action mutation input is non-null with non_null_input?: true" do
+    assert input_kind("randomPostWithNonNullInput") == "NON_NULL"
+  end
+
   describe "generic action with args" do
     setup do
       post =

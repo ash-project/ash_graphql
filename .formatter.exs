@@ -61,6 +61,7 @@ spark_locals_without_parens = [
   metadata_names: 1,
   metadata_types: 1,
   modify_resolution: 1,
+  non_null_input?: 1,
   nullable_fields: 1,
   paginate_relationship_with: 1,
   paginate_with: 1,
