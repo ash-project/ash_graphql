@@ -931,21 +931,14 @@ defmodule AshGraphql.Graphql.Resolver do
     end
   end
 
-  # Ash versions before 3.37.1 use the fallback below.
-  @compile {:no_warn_undefined, {Ash, :unpaginated_read, 1}}
   defp do_refetch(_query, []) do
     {:ok, []}
   end
 
-  @dialyzer {:no_missing_calls, do_refetch: 2}
   defp do_refetch(query, primary_key_matches) do
     query = Ash.Query.do_filter(query, or: primary_key_matches)
 
-    if function_exported?(Ash, :unpaginated_read, 1) do
-      Ash.unpaginated_read(query)
-    else
-      Ash.Actions.Read.unpaginated_read(query)
-    end
+    Ash.unpaginated_read(query)
   end
 
   # Mirror the list-head tenant guard for every notification: when the subscription

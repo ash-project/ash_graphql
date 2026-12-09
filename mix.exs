@@ -156,7 +156,7 @@ defmodule AshGraphql.MixProject do
   # Run "mix help deps" to learn about dependencies.
   defp deps do
     [
-      {:ash, ash_version("~> 3.5 and >= 3.5.13")},
+      {:ash, ash_version("~> 3.37 and >= 3.37.1")},
       {:absinthe_plug, "~> 1.4"},
       {:absinthe, "~> 1.7"},
       {:absinthe_phoenix, "~> 2.0", optional: true},
