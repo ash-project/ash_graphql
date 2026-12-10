@@ -936,7 +936,9 @@ defmodule AshGraphql.Graphql.Resolver do
   end
 
   defp do_refetch(query, primary_key_matches) do
-    Ash.read(Ash.Query.do_filter(query, or: primary_key_matches))
+    query = Ash.Query.do_filter(query, or: primary_key_matches)
+
+    Ash.unpaginated_read(query)
   end
 
   # Mirror the list-head tenant guard for every notification: when the subscription

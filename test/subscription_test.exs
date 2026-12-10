@@ -535,6 +535,42 @@ defmodule AshGraphql.SubscriptionTest do
     assert [%{code: "forbidden_field"}] = errors
   end
 
+  test "a paginated subscription read action refetches the whole batch" do
+    stop_supervised(AshGraphql.Subscription.Batcher)
+    start_supervised({AshGraphql.Subscription.Batcher, [send_immediately_threshold: 0]})
+
+    actor = Ash.create!(AshGraphql.Test.Actor, %{role: :user}, actor: @admin)
+
+    assert {:ok, %{"subscribed" => topic}} =
+             Absinthe.run(
+               """
+               subscription {
+                 paginatedSubscribableEvents {
+                   created { id }
+                 }
+               }
+               """,
+               Schema,
+               context: %{actor: actor, pubsub: PubSub}
+             )
+
+    first = Ash.create!(Subscribable, %{text: "first", actor_id: actor.id}, actor: @admin)
+    Ash.create!(Subscribable, %{text: "hidden", actor_id: Ash.UUID.generate()}, actor: @admin)
+    second = Ash.create!(Subscribable, %{text: "second", actor_id: actor.id}, actor: @admin)
+
+    assert_receive {^topic, %{data: first_event}}, 3000
+    assert_receive {^topic, %{data: second_event}}, 3000
+    refute_receive {^topic, _}
+
+    ids =
+      Enum.map(
+        [first_event, second_event],
+        &get_in(&1, ["paginatedSubscribableEvents", "created", "id"])
+      )
+
+    assert Enum.sort(ids) == Enum.sort([first.id, second.id])
+  end
+
   test "it aggregates multiple messages" do
     stop_supervised(AshGraphql.Subscription.Batcher)
     start_supervised({AshGraphql.Subscription.Batcher, [send_immediately_threshold: 0]})
