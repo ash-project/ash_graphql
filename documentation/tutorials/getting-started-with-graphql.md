@@ -28,7 +28,7 @@ mix igniter.install ash_graphql
 def deps()
   [
     ...
-    {:ash_graphql, "~> 1.13.1"}
+    {:ash_graphql, "~> 1.13.2"}
   ]
 end
 ```

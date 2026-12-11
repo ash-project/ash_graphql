@@ -11,6 +11,17 @@ See [Conventional Commits](Https://conventionalcommits.org) for commit guideline
 
 <!-- changelog -->
 
+## [v1.13.2](https://github.com/ash-project/ash_graphql/compare/v1.13.1...v1.13.2) (2026-12-11)
+
+
+
+
+### Bug Fixes:
+
+* load fields as the actor in `AshGraphql.load_fields/4` (CVE-2026-149191) by [@zachdaniel](https://github.com/zachdaniel)
+
+* paginated subscription authorization refetch (#491) by Jared Rice [(#491)](https://github.com/ash-project/ash_graphql/pull/491)
+
 ## [v1.13.1](https://github.com/ash-project/ash_graphql/compare/v1.13.0...v1.13.1) (2026-12-06)
 
 
