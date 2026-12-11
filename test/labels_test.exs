@@ -108,6 +108,29 @@ defmodule AshGraphql.LabelsTest do
     refute warning =~ ":type_within_type_unreferenced_submap_input"
   end
 
+  test "labelled schemas with multiple domains do not warn about types from other domains" do
+    warning =
+      capture_io(:stderr, fn ->
+        defmodule MultipleDomainLabelledSchema do
+          use Absinthe.Schema
+
+          use AshGraphql,
+            domains: [AshGraphql.Test.OtherDomain, AshGraphql.Test.Domain],
+            labels: [:public]
+
+          import_types(AshGraphql.Test.SchemaTypes)
+
+          query do
+          end
+
+          mutation do
+          end
+        end
+      end)
+
+    refute warning =~ "include operations that reference GraphQL types not defined or imported"
+  end
+
   test "schemas without labels preserve existing behavior" do
     assert "getTag" in root_fields(LegacySchema, :query)
     assert "getTags" in root_fields(LegacySchema, :query)
