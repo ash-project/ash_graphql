@@ -35,12 +35,14 @@ query do
       MyApp.Blog.Post
       |> Ash.Query.filter(id == ^post_id)
       |> AshGraphql.load_fields_on_query(resolution)
-      |> Ash.read_one(not_found_error?: true)
+      |> Ash.read_one(not_found_error?: true, actor: resolution.context[:actor])
       |> AshGraphql.handle_errors(MyApp.Blog.Post, resolution)
     end)
   end
 end
 ```
+
+`load_fields_on_query/2` only adds the loads to the query. You run the query, so pass the actor (and tenant, if any) to the read as you would anywhere else. Otherwise the read, including the field policies of the loaded fields, runs without an actor.
 
 Alternatively, if you have records already that you need to load data on, use `AshGraphql.load_fields/3`:
 
@@ -50,7 +52,8 @@ query do
     arg(:id, non_null(:id))
 
     resolve(fn %{id: post_id}, resolution ->
-      with {:ok, post} when not is_nil(post) <- Ash.get(MyApp.Blog.Post, post_id) do
+      with {:ok, post} when not is_nil(post) <-
+             Ash.get(MyApp.Blog.Post, post_id, actor: resolution.context[:actor]) do
         AshGraphql.load_fields(post, MyApp.Blog.Post, resolution)
       end
       |> AshGraphql.handle_errors(MyApp.Blog.Post, resolution)

@@ -915,7 +915,16 @@ defmodule AshGraphql do
           {:ok, input} | {:error, term()}
         when input: Ash.Resource.Record.t() | list(Ash.Resource.Record.t()) | Ash.Page.page()
   def load_fields(data, resource, resolution, opts \\ []) do
-    Ash.load(data, load_fields_on_query(resource, resolution, opts), resource: resource)
+    query = load_fields_on_query(resource, resolution, opts)
+    load_opts = load_fields_opts(query.resource, resolution, opts)
+
+    Ash.load(data, query,
+      resource: resource,
+      domain: load_opts[:domain],
+      tenant: load_opts[:tenant],
+      actor: load_opts[:actor],
+      authorize?: load_opts[:authorize?]
+    )
   end
 
   @doc """
@@ -935,18 +944,10 @@ defmodule AshGraphql do
       |> Ash.Query.new()
 
     resource = query.resource
-
-    domain =
-      opts[:domain] || Ash.Resource.Info.domain(resource) ||
-        raise ArgumentError,
-              "Could not determine domain for #{inspect(resource)}. Please specify the `domain` option."
-
-    tenant = Keyword.get(opts, :tenant, Map.get(resolution.context, :tenant))
-    authorize? = Keyword.get(opts, :authorize?, AshGraphql.Domain.Info.authorize?(domain))
-    actor = Keyword.get(opts, :actor, Map.get(resolution.context, :actor))
+    load_opts = load_fields_opts(resource, resolution, opts)
 
     query
-    |> Ash.Query.set_tenant(tenant)
+    |> Ash.Query.set_tenant(load_opts[:tenant])
     |> Ash.Query.set_context(AshGraphql.ContextHelpers.get_context(resolution.context))
     |> AshGraphql.Graphql.Resolver.select_fields(
       resource,
@@ -955,18 +956,27 @@ defmodule AshGraphql do
       opts[:path] || []
     )
     |> AshGraphql.Graphql.Resolver.load_fields(
-      [
-        domain: domain,
-        tenant: tenant,
-        authorize?: authorize?,
-        actor: actor
-      ],
+      load_opts,
       resource,
       resolution,
       resolution.path,
       resolution.context,
       nil
     )
+  end
+
+  defp load_fields_opts(resource, resolution, opts) do
+    domain =
+      opts[:domain] || Ash.Resource.Info.domain(resource) ||
+        raise ArgumentError,
+              "Could not determine domain for #{inspect(resource)}. Please specify the `domain` option."
+
+    [
+      domain: domain,
+      tenant: Keyword.get(opts, :tenant, Map.get(resolution.context, :tenant)),
+      authorize?: Keyword.get(opts, :authorize?, AshGraphql.Domain.Info.authorize?(domain)),
+      actor: Keyword.get(opts, :actor, Map.get(resolution.context, :actor))
+    ]
   end
 
   @doc """

@@ -1058,6 +1058,31 @@ defmodule AshGraphql.ReadTest do
     assert result[:data]["customGetPost"]["latestCommentAt"]
   end
 
+  test "custom queries that use `load_fields` authorize fields as the actor" do
+    post =
+      AshGraphql.Test.Post
+      |> Ash.Changeset.for_create(:create, text: "foo", text2: "hidden", published: true)
+      |> Ash.create!()
+
+    resp =
+      """
+      query Post($id: ID!) {
+        customGetPost(id: $id) {
+          text
+          text2
+        }
+      }
+      """
+      |> Absinthe.run(AshGraphql.Test.Schema,
+        variables: %{"id" => post.id},
+        context: %{actor: %{hide_text2?: true}}
+      )
+
+    assert {:ok, result} = resp
+    assert %{"text" => "foo", "text2" => nil} = result[:data]["customGetPost"]
+    assert [%{code: "forbidden_field", path: ["customGetPost", "text2"]}] = result[:errors]
+  end
+
   test "custom queries can load fields with `load_fields_on_query`" do
     AshGraphql.Test.Post
     |> Ash.Changeset.for_create(:create,

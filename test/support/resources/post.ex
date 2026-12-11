@@ -162,6 +162,11 @@ defmodule AshGraphql.Test.Post do
     field_policy [:private_calculation, :private_attribute] do
       forbid_if(always())
     end
+
+    field_policy :text2 do
+      forbid_if(actor_attribute_equals(:hide_text2?, true))
+      authorize_if(always())
+    end
   end
 
   graphql do
