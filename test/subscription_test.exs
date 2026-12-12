@@ -721,6 +721,52 @@ defmodule AshGraphql.SubscriptionTest do
     assert_receive({^topic, %{data: %{"customEvent" => %{"id" => "1"}}}})
   end
 
+  test "ash and hand-written subscriptions on one schema each keep their own publish path" do
+    assert {:ok, %{"subscribed" => ash_topic}} =
+             Absinthe.run(
+               """
+               subscription {
+                 subscribableEvents {
+                   created {
+                     id
+                     text
+                   }
+                 }
+               }
+               """,
+               Schema,
+               context: %{actor: @admin, pubsub: PubSub}
+             )
+
+    assert {:ok, %{"subscribed" => custom_topic}} =
+             Absinthe.run(
+               """
+               subscription {
+                 schemaCustomEvent
+               }
+               """,
+               Schema,
+               context: %{actor: @admin, pubsub: PubSub}
+             )
+
+    Absinthe.Subscription.publish(PubSub, "hello", schema_custom_event: "*")
+
+    assert_receive({^custom_topic, %{data: %{"schemaCustomEvent" => "hello"}}})
+    refute_received({^ash_topic, _})
+
+    subscribable =
+      Subscribable
+      |> Ash.Changeset.for_create(:create, %{text: "foo"}, actor: @admin)
+      |> Ash.create!()
+
+    assert_receive({^ash_topic, %{data: subscription_data}}, 3000)
+
+    assert subscribable.id ==
+             subscription_data["subscribableEvents"]["created"]["id"]
+
+    refute_received({^custom_topic, _})
+  end
+
   test "subscription is resolved synchronously" do
     stop_supervised(AshGraphql.Subscription.Batcher)
 
