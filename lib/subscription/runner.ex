@@ -23,6 +23,9 @@ defmodule AshGraphql.Subscription.Runner do
 
   # Anything not published by `AshGraphql.Subscription.Notifier` belongs to a
   # hand-written Absinthe subscription, which expects Absinthe's default behaviour.
+  # A doc here is only a source string plus pipeline phases, so whether its field
+  # is DSL-defined is unknowable until resolution: a payload aimed at a DSL field
+  # by mistake is caught by the resolver's guard clause and lands in this rescue.
   def run_docset(pubsub, docs_and_topics, mutation_result) do
     for {topic, key_strategy, doc} <- docs_and_topics do
       try do
