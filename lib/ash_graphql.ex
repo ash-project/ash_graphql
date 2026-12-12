@@ -208,12 +208,6 @@ defmodule AshGraphql do
       schema = __MODULE__
       schema_env = __ENV__
 
-      last_domain =
-        case List.last(domains) do
-          nil -> nil
-          last -> elem(last, 0)
-        end
-
       for resource <- ash_resources do
         resource
         |> AshGraphql.Resource.global_unions(Enum.map(domains, &elem(&1, 0)))
@@ -238,8 +232,6 @@ defmodule AshGraphql do
       end
 
       for {domain, resources, first?} <- domains do
-        last? = domain == last_domain
-
         defmodule Module.concat([__MODULE__, domain, AshTypes]) do
           @moduledoc false
           alias Absinthe.{Blueprint, Phase, Pipeline}
@@ -442,7 +434,7 @@ defmodule AshGraphql do
 
             blueprint = %{blueprint_with_subscriptions | schema_definitions: new_defs}
 
-            if unquote(last?) do
+            if unquote(first?) do
               AshGraphql.warn_on_missing_absinthe_types(blueprint, labels)
             end
 
