@@ -611,16 +611,15 @@ defmodule AshGraphql.Graphql.Resolver do
       )
       when not is_list(root_value) and
              not is_struct(root_value, AshGraphql.Subscription.Batcher.Notification) do
-    raise AshGraphql.Subscription.ManualPublishError,
-      message: """
-      Unexpected publish to the DSL-defined subscription #{inspect(name)}.
+    raise """
+    Unexpected publish to the DSL-defined subscription #{inspect(name)}.
 
-      Subscriptions defined with the AshGraphql DSL are resolved from the
-      notifications AshGraphql publishes, so publishing to them with
-      `Absinthe.Subscription.publish/3` is not supported. The event was dropped.
+    Subscriptions defined with the AshGraphql DSL are resolved from the
+    notifications AshGraphql publishes, so publishing to them with
+    `Absinthe.Subscription.publish/3` is not supported. The event was dropped.
 
-      Got: #{inspect(root_value)}
-      """
+    Got: #{inspect(root_value)}
+    """
   end
 
   def resolve(
