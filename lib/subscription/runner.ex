@@ -39,6 +39,9 @@ defmodule AshGraphql.Subscription.Runner do
 
         :ok = pubsub.publish_subscription(topic, data)
       rescue
+        e in AshGraphql.Subscription.ManualPublishError ->
+          Logger.error(Exception.message(e))
+
         e ->
           BatchResolver.pipeline_error(e, __STACKTRACE__)
       end
