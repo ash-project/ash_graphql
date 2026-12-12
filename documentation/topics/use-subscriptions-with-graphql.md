@@ -61,8 +61,7 @@ in the absinthe docs, but instead of using `Absinthe.Phoenix.Endpoint` use
 > With a plain `use Absinthe.Phoenix.Endpoint`, events that a subscription's
 > filter or the actor's policies exclude are still sent to the client as `null`
 > results with a `not_found` error. If your endpoint uses it, replace it with
-> `use AshGraphql.Subscription.Endpoint`, or run
-> `mix igniter.upgrade ash_graphql` which makes the change for you.
+> `use AshGraphql.Subscription.Endpoint`.
 
 The endpoint publishes events from the two kinds of subscriptions differently:
 
