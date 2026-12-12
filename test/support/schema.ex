@@ -55,5 +55,10 @@ defmodule AshGraphql.Test.Schema do
   end
 
   subscription do
+    field :schema_custom_event, :string do
+      config(fn _args, _resolution -> {:ok, topic: "*"} end)
+
+      resolve(fn root, _args, _resolution -> {:ok, root} end)
+    end
   end
 end

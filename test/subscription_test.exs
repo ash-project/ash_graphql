@@ -721,6 +721,79 @@ defmodule AshGraphql.SubscriptionTest do
     assert_receive({^topic, %{data: %{"customEvent" => %{"id" => "1"}}}})
   end
 
+  test "ash and hand-written subscriptions on one schema each keep their own publish path" do
+    assert {:ok, %{"subscribed" => ash_topic}} =
+             Absinthe.run(
+               """
+               subscription {
+                 subscribableEvents {
+                   created {
+                     id
+                     text
+                   }
+                 }
+               }
+               """,
+               Schema,
+               context: %{actor: @admin, pubsub: PubSub}
+             )
+
+    assert {:ok, %{"subscribed" => custom_topic}} =
+             Absinthe.run(
+               """
+               subscription {
+                 schemaCustomEvent
+               }
+               """,
+               Schema,
+               context: %{actor: @admin, pubsub: PubSub}
+             )
+
+    Absinthe.Subscription.publish(PubSub, "hello", schema_custom_event: "*")
+
+    assert_receive({^custom_topic, %{data: %{"schemaCustomEvent" => "hello"}}})
+    refute_received({^ash_topic, _})
+
+    subscribable =
+      Subscribable
+      |> Ash.Changeset.for_create(:create, %{text: "foo"}, actor: @admin)
+      |> Ash.create!()
+
+    assert_receive({^ash_topic, %{data: subscription_data}}, 3000)
+
+    assert subscribable.id ==
+             subscription_data["subscribableEvents"]["created"]["id"]
+
+    refute_received({^custom_topic, _})
+  end
+
+  test "a manual publish to a DSL-defined subscription is dropped with a clear error" do
+    assert {:ok, %{"subscribed" => topic}} =
+             Absinthe.run(
+               """
+               subscription {
+                 subscribableEvents {
+                   created {
+                     id
+                   }
+                 }
+               }
+               """,
+               Schema,
+               context: %{actor: @admin, pubsub: PubSub}
+             )
+
+    for payload <- ["hello", ["hello"], []] do
+      log =
+        ExUnit.CaptureLog.capture_log(fn ->
+          Absinthe.Subscription.publish(PubSub, payload, subscribable_events: "*")
+          refute_receive({^topic, _}, 100)
+        end)
+
+      assert log =~ "Unexpected publish to the DSL-defined subscription :subscribable_events"
+    end
+  end
+
   test "subscription is resolved synchronously" do
     stop_supervised(AshGraphql.Subscription.Batcher)
 
