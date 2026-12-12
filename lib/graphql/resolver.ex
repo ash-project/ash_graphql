@@ -603,6 +603,25 @@ defmodule AshGraphql.Graphql.Resolver do
     )
   end
 
+  # A root value that AshGraphql did not publish means someone called
+  # `Absinthe.Subscription.publish/3` targeting a DSL-defined subscription.
+  def resolve(
+        %{root_value: root_value},
+        {_domain, _resource, %AshGraphql.Resource.Subscription{name: name}, _relay_ids?}
+      )
+      when not is_list(root_value) and
+             not is_struct(root_value, AshGraphql.Subscription.Batcher.Notification) do
+    raise """
+    Unexpected publish to the DSL-defined subscription #{inspect(name)}.
+
+    Subscriptions defined with the AshGraphql DSL are resolved from the
+    notifications AshGraphql publishes, so publishing to them with
+    `Absinthe.Subscription.publish/3` is not supported. The event was dropped.
+
+    Got: #{inspect(root_value)}
+    """
+  end
+
   def resolve(
         %{arguments: args, context: context, root_value: notifications} = resolution,
         {domain, resource,

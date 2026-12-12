@@ -78,7 +78,7 @@ Because one path batches and the other does not, the relative order of events
 across the two kinds of subscriptions is not guaranteed. Publishing to a
 DSL-defined subscription yourself with `Absinthe.Subscription.publish/3` is not
 supported: its resolver only understands the notifications AshGraphql publishes,
-so the event is dropped and an error is logged.
+so the event is dropped and an error explaining this is logged.
 
 When you define your socket, reference the schema with `Module.concat/1`:
 

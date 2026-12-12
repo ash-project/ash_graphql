@@ -767,6 +767,31 @@ defmodule AshGraphql.SubscriptionTest do
     refute_received({^custom_topic, _})
   end
 
+  test "a manual publish to a DSL-defined subscription is dropped with a clear error" do
+    assert {:ok, %{"subscribed" => topic}} =
+             Absinthe.run(
+               """
+               subscription {
+                 subscribableEvents {
+                   created {
+                     id
+                   }
+                 }
+               }
+               """,
+               Schema,
+               context: %{actor: @admin, pubsub: PubSub}
+             )
+
+    log =
+      ExUnit.CaptureLog.capture_log(fn ->
+        Absinthe.Subscription.publish(PubSub, "hello", subscribable_events: "*")
+        refute_receive({^topic, _}, 100)
+      end)
+
+    assert log =~ "Unexpected publish to the DSL-defined subscription :subscribable_events"
+  end
+
   test "subscription is resolved synchronously" do
     stop_supervised(AshGraphql.Subscription.Batcher)
 
