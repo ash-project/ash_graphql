@@ -56,12 +56,11 @@ First you'll need to do some setup, follow the the
 in the absinthe docs, but instead of using `Absinthe.Phoenix.Endpoint` use
 `AshGraphql.Subscription.Endpoint`.
 
-> ### Endpoints created by older installers {: .warning}
+> ### Endpoints using `Absinthe.Phoenix.Endpoint` {: .warning}
 >
-> Versions of `mix ash_graphql.install` before 1.13.3 added
-> `use Absinthe.Phoenix.Endpoint` to the endpoint. With that endpoint, events
-> that a subscription's filter or the actor's policies exclude are still sent to
-> the client as `null` results with a `not_found` error. Replace it with
+> With a plain `use Absinthe.Phoenix.Endpoint`, events that a subscription's
+> filter or the actor's policies exclude are still sent to the client as `null`
+> results with a `not_found` error. If your endpoint uses it, replace it with
 > `use AshGraphql.Subscription.Endpoint`, or run
 > `mix igniter.upgrade ash_graphql` which makes the change for you.
 
