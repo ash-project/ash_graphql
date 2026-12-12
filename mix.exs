@@ -158,7 +158,7 @@ defmodule AshGraphql.MixProject do
     [
       {:ash, ash_version("~> 3.37 and >= 3.37.1")},
       {:absinthe_plug, "~> 1.4"},
-      {:absinthe, "~> 1.7"},
+      {:absinthe, "~> 1.7 and >= 1.7.7"},
       {:absinthe_phoenix, "~> 2.0", optional: true},
       {:ash_authentication, ">= 4.0.0", optional: true},
       {:jason, "~> 1.2"},
