@@ -53,8 +53,34 @@ config :ash_graphql, :subscriptions, true
 
 First you'll need to do some setup, follow the the
 [setup guide](https://hexdocs.pm/absinthe/subscriptions.html#absinthe-phoenix-setup)
-in the absinthe docs, but instead of using `Absinthe.Pheonix.Endpoint` use
+in the absinthe docs, but instead of using `Absinthe.Phoenix.Endpoint` use
 `AshGraphql.Subscription.Endpoint`.
+
+> ### Endpoints created by older installers {: .warning}
+>
+> Versions of `mix ash_graphql.install` before 1.13.3 added
+> `use Absinthe.Phoenix.Endpoint` to the endpoint. With that endpoint, events
+> that a subscription's filter or the actor's policies exclude are still sent to
+> the client as `null` results with a `not_found` error. Replace it with
+> `use AshGraphql.Subscription.Endpoint`, or run
+> `mix igniter.upgrade ash_graphql` which makes the change for you.
+
+The endpoint publishes events from the two kinds of subscriptions differently:
+
+- Subscriptions defined with the DSL below are resolved through
+  `AshGraphql.Subscription.Batcher`: results the subscriber is not allowed to
+  see (`forbidden` or `not_found`) are dropped instead of sent, and when the
+  batcher runs as part of your supervision tree, events may be held back for up
+  to its batch interval (one second by default).
+- Hand-written subscriptions, like the one at the top of this guide, keep
+  Absinthe's stock behavior: every published event is resolved and sent
+  immediately, including error results.
+
+Because one path batches and the other does not, the relative order of events
+across the two kinds of subscriptions is not guaranteed. Publishing to a
+DSL-defined subscription yourself with `Absinthe.Subscription.publish/3` is not
+supported: its resolver only understands the notifications AshGraphql publishes,
+so the event is dropped and an error is logged.
 
 When you define your socket, reference the schema with `Module.concat/1`:
 
