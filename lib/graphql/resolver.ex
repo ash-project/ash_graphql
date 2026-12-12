@@ -623,9 +623,9 @@ defmodule AshGraphql.Graphql.Resolver do
     # The batcher only ever sends non-empty lists of its own notifications; any
     # other list is a manual publish (see the clause above).
     if notifications == [] or
-         not Enum.all?(
+         Enum.any?(
            notifications,
-           &is_struct(&1, AshGraphql.Subscription.Batcher.Notification)
+           &(not is_struct(&1, AshGraphql.Subscription.Batcher.Notification))
          ) do
       raise_manual_publish_error(name, notifications)
     end
