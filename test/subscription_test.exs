@@ -783,13 +783,15 @@ defmodule AshGraphql.SubscriptionTest do
                context: %{actor: @admin, pubsub: PubSub}
              )
 
-    log =
-      ExUnit.CaptureLog.capture_log(fn ->
-        Absinthe.Subscription.publish(PubSub, "hello", subscribable_events: "*")
-        refute_receive({^topic, _}, 100)
-      end)
+    for payload <- ["hello", ["hello"], []] do
+      log =
+        ExUnit.CaptureLog.capture_log(fn ->
+          Absinthe.Subscription.publish(PubSub, payload, subscribable_events: "*")
+          refute_receive({^topic, _}, 100)
+        end)
 
-    assert log =~ "Unexpected publish to the DSL-defined subscription :subscribable_events"
+      assert log =~ "Unexpected publish to the DSL-defined subscription :subscribable_events"
+    end
   end
 
   test "subscription is resolved synchronously" do

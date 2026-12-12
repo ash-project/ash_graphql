@@ -611,15 +611,7 @@ defmodule AshGraphql.Graphql.Resolver do
       )
       when not is_list(root_value) and
              not is_struct(root_value, AshGraphql.Subscription.Batcher.Notification) do
-    raise """
-    Unexpected publish to the DSL-defined subscription #{inspect(name)}.
-
-    Subscriptions defined with the AshGraphql DSL are resolved from the
-    notifications AshGraphql publishes, so publishing to them with
-    `Absinthe.Subscription.publish/3` is not supported. The event was dropped.
-
-    Got: #{inspect(root_value)}
-    """
+    raise_manual_publish_error(name, root_value)
   end
 
   def resolve(
@@ -628,6 +620,16 @@ defmodule AshGraphql.Graphql.Resolver do
          %AshGraphql.Resource.Subscription{read_action: read_action, name: name}, relay_ids?}
       )
       when is_list(notifications) do
+    # The batcher only ever sends non-empty lists of its own notifications; any
+    # other list is a manual publish (see the clause above).
+    if notifications == [] or
+         not Enum.all?(
+           notifications,
+           &is_struct(&1, AshGraphql.Subscription.Batcher.Notification)
+         ) do
+      raise_manual_publish_error(name, notifications)
+    end
+
     case handle_arguments(resource, read_action, args) do
       {:ok, args} ->
         metadata = %{
@@ -948,6 +950,19 @@ defmodule AshGraphql.Graphql.Resolver do
       {:error, error} ->
         {:error, error}
     end
+  end
+
+  @spec raise_manual_publish_error(atom, term) :: no_return
+  defp raise_manual_publish_error(name, root_value) do
+    raise """
+    Unexpected publish to the DSL-defined subscription #{inspect(name)}.
+
+    Subscriptions defined with the AshGraphql DSL are resolved from the
+    notifications AshGraphql publishes, so publishing to them with
+    `Absinthe.Subscription.publish/3` is not supported. The event was dropped.
+
+    Got: #{inspect(root_value)}
+    """
   end
 
   defp do_refetch(_query, []) do
