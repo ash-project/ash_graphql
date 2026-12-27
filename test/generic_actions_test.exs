@@ -344,4 +344,31 @@ defmodule AshGraphql.GenericActionsTest do
       assert %{data: %{"requireActorPing" => true}} = result
     end
   end
+
+  describe "field policies that use the shared context" do
+    setup do
+      Ash.create!(AshGraphql.Test.ForbiddenFieldNullableMode, %{}, authorize?: false)
+      :ok
+    end
+
+    test "are given the shared context for records returned by generic actions" do
+      for {role, expected} <- [admin: "context secret", guest: nil] do
+        assert {:ok, %{data: data}} =
+                 """
+                 query {
+                   firstForbiddenFieldNullableMode { visible contextSecret }
+                   allForbiddenFieldNullableMode { visible contextSecret }
+                 }
+                 """
+                 |> Absinthe.run(AshGraphql.Test.Schema,
+                   context: %{context: %{shared: %{role: role}}}
+                 )
+
+        record = %{"visible" => "visible", "contextSecret" => expected}
+
+        assert data["firstForbiddenFieldNullableMode"] == record
+        assert data["allForbiddenFieldNullableMode"] == [record]
+      end
+    end
+  end
 end

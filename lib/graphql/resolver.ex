@@ -105,6 +105,11 @@ defmodule AshGraphql.Graphql.Resolver do
                         {:ok, result}
 
                       loads ->
+                        load_context =
+                          load_opts
+                          |> Map.new()
+                          |> Map.put(:shared, input.context[:shared] || %{})
+
                         case action.returns do
                           {:array, _} ->
                             Ash.Type.load(
@@ -112,7 +117,7 @@ defmodule AshGraphql.Graphql.Resolver do
                               result,
                               loads,
                               action.constraints,
-                              Map.new(load_opts)
+                              load_context
                             )
 
                           _ ->
@@ -121,7 +126,7 @@ defmodule AshGraphql.Graphql.Resolver do
                                    [result],
                                    loads,
                                    action.constraints,
-                                   Map.new(load_opts)
+                                   load_context
                                  ) do
                               {:ok, [result]} -> {:ok, result}
                               {:error, error} -> {:error, error}

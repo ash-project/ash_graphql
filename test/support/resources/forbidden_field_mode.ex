@@ -124,6 +124,8 @@ defmodule AshGraphql.Test.ForbiddenFieldNullableMode do
 
     queries do
       get(:get_forbidden_field_nullable_mode, :read)
+      action(:first_forbidden_field_nullable_mode, :first)
+      action(:all_forbidden_field_nullable_mode, :all)
     end
   end
 
@@ -131,6 +133,16 @@ defmodule AshGraphql.Test.ForbiddenFieldNullableMode do
     default_accept(:*)
 
     defaults([:create, :read])
+
+    action :first, :struct do
+      constraints(instance_of: __MODULE__)
+      run(fn _input, _context -> Ash.read_first(__MODULE__, authorize?: false) end)
+    end
+
+    action :all, {:array, :struct} do
+      constraints(items: [instance_of: __MODULE__])
+      run(fn _input, _context -> Ash.read(__MODULE__, authorize?: false) end)
+    end
   end
 
   attributes do
@@ -147,6 +159,11 @@ defmodule AshGraphql.Test.ForbiddenFieldNullableMode do
       allow_nil?(false)
       default("secret")
     end
+
+    attribute :context_secret, :string do
+      public?(true)
+      default("context secret")
+    end
   end
 
   policies do
@@ -158,6 +175,10 @@ defmodule AshGraphql.Test.ForbiddenFieldNullableMode do
   field_policies do
     field_policy :secret do
       forbid_if(always())
+    end
+
+    field_policy :context_secret do
+      authorize_if(context_equals([:shared, :role], :admin))
     end
 
     field_policy :* do
