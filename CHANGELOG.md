@@ -11,6 +11,23 @@ See [Conventional Commits](Https://conventionalcommits.org) for commit guideline
 
 <!-- changelog -->
 
+## [v1.13.3](https://github.com/ash-project/ash_graphql/compare/v1.13.2...v1.13.3) (2026-12-27)
+
+
+
+
+### Bug Fixes:
+
+* pass shared context when loading fields on generic action results by [@zachdaniel](https://github.com/zachdaniel)
+
+* follow-ups to the AshGraphql.Subscription.Endpoint installer fix (#494) by [@barnabasJ](https://github.com/barnabasJ) [(#494)](https://github.com/ash-project/ash_graphql/pull/494)
+
+* use AshGraphql.Subscription.Endpoint in the installer by agustin2606 [(#490)](https://github.com/ash-project/ash_graphql/pull/490)
+
+* run hand-written subscriptions with Absinthe's default docset logic by agustin2606 [(#490)](https://github.com/ash-project/ash_graphql/pull/490)
+
+* spurious 'missing types' warning for schemas with several (#492) (#493) by flaviomartil [(#493)](https://github.com/ash-project/ash_graphql/pull/493)
+
 ## [v1.13.2](https://github.com/ash-project/ash_graphql/compare/v1.13.1...v1.13.2) (2026-12-11)
 
 
