@@ -225,6 +225,7 @@ defmodule AshGraphql do
             :"#{unquote(type_name)}_#{type}"
           end
 
+          # sobelow_skip ["DOS.BinToAtom"]
           def unquote(:"resolve_gql_union_#{type_name}")(value, _) do
             value.__union_type__
           end
